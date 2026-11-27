@@ -1,23 +1,81 @@
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <string.h>
 #include "clinica.h"
+
+static int lerInteiro(const char *mensagem, int minimo,
+                      int maximo, int *valor) {
+    char entrada[100];
+    char *fim;
+    long numero;
+
+    while (1) {
+        printf("%s", mensagem);
+
+        if (fgets(entrada, sizeof(entrada), stdin) == NULL) {
+            return 0;
+        }
+
+        numero = strtol(entrada, &fim, 10);
+
+        while (isspace((unsigned char)*fim)) {
+            fim++;
+        }
+
+        if (fim == entrada || *fim != '\0' ||
+            numero < minimo || numero > maximo) {
+            printf("Valor invalido! Tente novamente.\n");
+            continue;
+        }
+
+        *valor = (int)numero;
+        return 1;
+    }
+}
+
+static int lerGenero(char *genero) {
+    char entrada[100];
+    char letra;
+    char extra;
+
+    while (1) {
+        printf("Genero (M/F): ");
+
+        if (fgets(entrada, sizeof(entrada), stdin) == NULL) {
+            return 0;
+        }
+
+        if (sscanf(entrada, " %c %c", &letra, &extra) != 1) {
+            printf("Digite somente M ou F.\n");
+            continue;
+        }
+
+        letra = (char)toupper((unsigned char)letra);
+
+        if (letra != 'M' && letra != 'F') {
+            printf("Genero invalido!\n");
+            continue;
+        }
+
+        *genero = letra;
+        return 1;
+    }
+}
 
 int classificarPaciente(Paciente paciente) {
 
-    // Categoria urgente: idade superior a 80 anos
     if (paciente.idade > 80) {
         return 2;
     }
 
-    // Categoria preferencial
-    if (
-        paciente.gestante ||
+    if (paciente.gestante ||
         paciente.lactante ||
         paciente.necessidadeEspecial ||
         paciente.obesidade ||
         (paciente.genero == 'F' && paciente.idade >= 60) ||
-        (paciente.genero == 'M' && paciente.idade >= 65)
-    ) {
+        (paciente.genero == 'M' && paciente.idade >= 65)) {
         return 1;
     }
 
@@ -31,26 +89,24 @@ void gerarSenha(Clinica *clinica, Paciente *paciente) {
     if (categoria == 2) {
         paciente->codigo = 'U';
         paciente->numero = clinica->proximaUrgente++;
-        snprintf(paciente->categoria,
-                 sizeof(paciente->categoria), "Urgente");
+        strcpy(paciente->categoria, "Urgente");
 
     } else if (categoria == 1) {
         paciente->codigo = 'P';
         paciente->numero = clinica->proximaPreferencial++;
-        snprintf(paciente->categoria,
-                 sizeof(paciente->categoria), "Preferencial");
+        strcpy(paciente->categoria, "Preferencial");
 
     } else {
         paciente->codigo = 'N';
         paciente->numero = clinica->proximaNormal++;
-        snprintf(paciente->categoria,
-                 sizeof(paciente->categoria), "Normal");
+        strcpy(paciente->categoria, "Normal");
     }
 }
 
 void cadastrarPaciente(Clinica *clinica) {
 
     Paciente novo = {0};
+    int resposta;
 
     if (clinica->total >= MAX_PACIENTES) {
         printf("\nLimite de pacientes atingido!\n");
@@ -59,52 +115,39 @@ void cadastrarPaciente(Clinica *clinica) {
 
     printf("\n===== CADASTRO DE PACIENTE =====\n");
 
-    printf("Genero (M/F): ");
-    scanf(" %c", &novo.genero);
-
-    if (novo.genero != 'M' && novo.genero != 'm' &&
-        novo.genero != 'F' && novo.genero != 'f') {
-        printf("Genero invalido!\n");
+    if (!lerGenero(&novo.genero)) {
+        printf("Cadastro cancelado.\n");
         return;
     }
 
-    if (novo.genero == 'm') novo.genero = 'M';
-    if (novo.genero == 'f') novo.genero = 'F';
-
-    printf("Idade: ");
-    if (scanf("%d", &novo.idade) != 1 || novo.idade < 0) {
-        printf("Idade invalida!\n");
+    if (!lerInteiro("Idade: ", 0, 130, &novo.idade)) {
+        printf("Cadastro cancelado.\n");
         return;
     }
 
     if (novo.genero == 'F') {
-        printf("Gestante? (1-Sim / 0-Nao): ");
-        if (scanf("%d", &novo.gestante) != 1 ||
-            (novo.gestante != 0 && novo.gestante != 1)) {
-            printf("Opcao invalida!\n");
+        if (!lerInteiro("Gestante? (1-Sim / 0-Nao): ",
+                        0, 1, &novo.gestante)) {
+            printf("Cadastro cancelado.\n");
             return;
         }
     }
 
-    printf("Lactante? (1-Sim / 0-Nao): ");
-    if (scanf("%d", &novo.lactante) != 1 ||
-        (novo.lactante != 0 && novo.lactante != 1)) {
-        printf("Opcao invalida!\n");
+    if (!lerInteiro("Lactante? (1-Sim / 0-Nao): ",
+                    0, 1, &novo.lactante)) {
+        printf("Cadastro cancelado.\n");
         return;
     }
 
-    printf("Possui necessidade especial? (1-Sim / 0-Nao): ");
-    if (scanf("%d", &novo.necessidadeEspecial) != 1 ||
-        (novo.necessidadeEspecial != 0 &&
-         novo.necessidadeEspecial != 1)) {
-        printf("Opcao invalida!\n");
+    if (!lerInteiro("Possui necessidade especial? (1-Sim / 0-Nao): ",
+                    0, 1, &novo.necessidadeEspecial)) {
+        printf("Cadastro cancelado.\n");
         return;
     }
 
-    printf("Possui condicao de obesidade? (1-Sim / 0-Nao): ");
-    if (scanf("%d", &novo.obesidade) != 1 ||
-        (novo.obesidade != 0 && novo.obesidade != 1)) {
-        printf("Opcao invalida!\n");
+    if (!lerInteiro("Possui condicao de obesidade? (1-Sim / 0-Nao): ",
+                    0, 1, &novo.obesidade)) {
+        printf("Cadastro cancelado.\n");
         return;
     }
 
